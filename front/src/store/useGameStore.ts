@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState } from '../types';
+import type { GameState, TurnState } from '../types';
 import { getGame } from '../api/endpoints';
 
 interface GameStore {
@@ -10,6 +10,7 @@ interface GameStore {
 
     setUserId: (id: string) => void;
     setGameState: (state: GameState) => void;
+    updateTurn: (turnId: string, updates: Partial<TurnState>) => void;
     fetchGame: (gameId: string) => Promise<void>;
     reset: () => void;
 }
@@ -26,6 +27,17 @@ export const useGameStore = create<GameStore>((set) => ({
     },
 
     setGameState: (state) => set({ gameState: state }),
+
+    updateTurn: (turnId, updates) => set((state) => ({
+        gameState: state.gameState
+            ? {
+                ...state.gameState,
+                turns: state.gameState.turns?.map((turn) =>
+                    turn._id === turnId ? { ...turn, ...updates } : turn
+                ),
+            }
+            : null,
+    })),
 
     fetchGame: async (gameId) => {
         try {

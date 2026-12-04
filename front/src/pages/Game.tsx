@@ -7,11 +7,33 @@ import { Timer, Send, Play, RotateCcw, CheckCircle2, Square, UserMinus } from 'l
 
 import clsx from 'clsx';
 
+const TurnWordGrid: React.FC<{ words: string[]; solvedWords: string[] }> = ({ words, solvedWords }) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {words.map((word, idx) => {
+            const isSolved = solvedWords.includes(word);
+            return (
+                <div
+                    key={idx}
+                    className={clsx(
+                        "p-6 rounded-[2rem] text-xl sm:text-2xl font-black transition-all duration-500 flex items-center justify-between gap-4 border-2",
+                        isSolved
+                            ? "bg-green-500/10 border-green-500/20 text-green-500/40"
+                            : "bg-white/5 border-white/10 text-white/80"
+                    )}
+                >
+                    <span>{word}</span>
+                    {isSolved && <CheckCircle2 size={24} className="text-green-500" />}
+                </div>
+            );
+        })}
+    </div>
+);
+
 export const Game: React.FC = () => {
     const { gameId } = useParams<{ gameId: string }>();
     const navigate = useNavigate();
 
-    const { gameState, userId, fetchGame } = useGameStore();
+    const { gameState, userId, fetchGame, updateTurn } = useGameStore();
     const [guessInput, setGuessInput] = useState('');
     const [timeLeft, setTimeLeft] = useState(0);
     const [isGuessSubmitting, setIsGuessSubmitting] = useState(false);
@@ -102,7 +124,15 @@ export const Game: React.FC = () => {
         guessRequestInFlight.current = true;
         setIsGuessSubmitting(true);
         try {
-            await submitGuess(currentTurn._id, guessInput);
+            const response = await submitGuess(currentTurn._id, guessInput);
+            const updatedTurn = response.data?.turn;
+            if (updatedTurn) {
+                updateTurn(updatedTurn._id, {
+                    words: updatedTurn.words,
+                    solvedWords: updatedTurn.solvedWords,
+                    status: updatedTurn.status,
+                });
+            }
             setGuessInput('');
         } catch (e) {
             console.error(e);
@@ -534,7 +564,7 @@ export const Game: React.FC = () => {
                                                         </p>
                                                     )}
                                                 </div>
-
+                                                <TurnWordGrid words={currentTurn.words} solvedWords={currentTurn.solvedWords} />
 
                                             </div>
                                         ) : (
@@ -559,25 +589,7 @@ export const Game: React.FC = () => {
                                                         </h3>
                                                     </div>
 
-                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                        {currentTurn.words.map((word, idx) => {
-                                                            const isSolved = currentTurn.solvedWords.includes(word);
-                                                            return (
-                                                                <div
-                                                                    key={idx}
-                                                                    className={clsx(
-                                                                        "p-6 rounded-[2rem] text-xl sm:text-2xl font-black transition-all duration-500 flex items-center justify-between gap-4 border-2",
-                                                                        isSolved
-                                                                            ? "bg-green-500/10 border-green-500/20 text-green-500/40"
-                                                                            : "bg-white/5 border-white/10 text-white/80"
-                                                                    )}
-                                                                >
-                                                                    <span>{word}</span>
-                                                                    {isSolved && <CheckCircle2 size={24} className="text-green-500" />}
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
+                                                    <TurnWordGrid words={currentTurn.words} solvedWords={currentTurn.solvedWords} />
                                                 </div>
                                             </div>
                                         )}

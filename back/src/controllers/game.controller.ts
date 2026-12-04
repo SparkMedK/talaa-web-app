@@ -14,7 +14,7 @@ export const createGame = async (req: Request, res: Response) => {
 
 export const getGame = async (req: Request, res: Response) => {
     try {
-        const result = await gameService.getGameState(req.params.gameId as string);
+        const result = await gameService.getGameState(req.params.gameId as string, req.header('x-user-id'));
         res.json(result);
     } catch (error) {
         res.status(404).json({ message: (error as Error).message });

@@ -5,6 +5,7 @@ import TeamPlayer from '../models/TeamPlayer.model';
 import Round from '../models/Round.model';
 import Turn from '../models/Turn.model';
 import { endTurn } from './round.service';
+import { turnForViewer } from '../utils/turnVisibility';
 
 const generateUniqueCode = async (): Promise<string> => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -49,7 +50,7 @@ export const createGame = async (input: { nickname: string }) => {
     };
 };
 
-export const getGameState = async (gameIdOrCode: string) => {
+export const getGameState = async (gameIdOrCode: string, userId?: string) => {
     let game;
     if (gameIdOrCode.length === 24) {
         game = await Game.findById(gameIdOrCode);
@@ -69,6 +70,7 @@ export const getGameState = async (gameIdOrCode: string) => {
 
     const gameId = game._id;
     const users = await User.find({ gameId });
+    const viewer = userId ? users.find(user => user._id.toString() === userId) : undefined;
     const teams = await Team.find({ gameId });
     const rounds = await Round.find({ gameId });
     // Fetch turns for all rounds
@@ -78,6 +80,12 @@ export const getGameState = async (gameIdOrCode: string) => {
     // Fetch team players to show which players are assigned to which teams
     const teamIds = teams.map(t => t._id);
     const teamPlayers = await TeamPlayer.find({ teamId: { $in: teamIds } });
+    const viewerTeamId = viewer
+        ? teamPlayers.find(teamPlayer => teamPlayer.userId.toString() === viewer._id.toString())?.teamId.toString()
+        : undefined;
+    const visibleTurns = turns.map(turn =>
+        turnForViewer(turn.toObject(), viewer?._id.toString(), viewerTeamId)
+    );
 
     return {
         ...game.toObject(),
@@ -85,7 +93,7 @@ export const getGameState = async (gameIdOrCode: string) => {
         teams,
         teamPlayers,
         rounds,
-        turns
+        turns: visibleTurns
     };
 };
 
@@ -151,7 +159,7 @@ export const joinGame = async (gameIdOrCode: string, nickname: string) => {
     });
     await user.save();
 
-    const gameState = await getGameState(game._id.toString());
+    const gameState = await getGameState(game._id.toString(), user._id.toString());
 
     return {
         userId: user._id,
