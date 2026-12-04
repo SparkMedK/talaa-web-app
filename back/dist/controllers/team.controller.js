@@ -44,19 +44,32 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.removePlayer = exports.assignPlayer = exports.createTeams = void 0;
 const teamService = __importStar(require("../services/team.service"));
+const errors_1 = require("../utils/errors");
 const createTeams = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const adminId = req.user._id;
-        const { names } = req.body; // Array of strings
-        if (!names || !Array.isArray(names)) {
-            res.status(400).json({ message: 'Names array is required' });
+        const { name, names } = req.body;
+        let teamNames;
+        if (name && typeof name === 'string') {
+            teamNames = [name];
+        }
+        else if (names && Array.isArray(names)) {
+            teamNames = names;
+        }
+        else {
+            res.status(400).json({ message: 'Either "name" (string) or "names" (array) is required' });
             return;
         }
-        const result = yield teamService.createTeams(req.params.gameId, adminId.toString(), names);
-        res.status(201).json(result);
+        const result = yield teamService.createTeams(req.params.gameId, adminId.toString(), teamNames);
+        if (name && typeof name === 'string') {
+            res.status(201).json(result[0]);
+        }
+        else {
+            res.status(201).json(result);
+        }
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.createTeams = createTeams;
@@ -68,7 +81,7 @@ const assignPlayer = (req, res) => __awaiter(void 0, void 0, void 0, function* (
         res.json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.assignPlayer = assignPlayer;
@@ -80,7 +93,7 @@ const removePlayer = (req, res) => __awaiter(void 0, void 0, void 0, function* (
         res.status(204).send();
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.removePlayer = removePlayer;

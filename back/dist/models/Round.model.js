@@ -40,4 +40,5 @@ const RoundSchema = new mongoose_1.Schema({
     status: { type: String, enum: ['ACTIVE', 'COMPLETED'], default: 'ACTIVE' }
 });
 RoundSchema.index({ gameId: 1 });
+RoundSchema.index({ gameId: 1, roundNumber: 1 }, { unique: true });
 exports.default = mongoose_1.default.model('Round', RoundSchema);

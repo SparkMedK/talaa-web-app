@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importStar(require("mongoose"));
 const TurnSchema = new mongoose_1.Schema({
     roundId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Round', required: true },
+    gameId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Game', required: true },
     teamId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Team', required: true },
     describerId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'User', required: true },
     words: { type: [String], default: [] },
@@ -45,4 +46,5 @@ const TurnSchema = new mongoose_1.Schema({
     status: { type: String, enum: ['ACTIVE', 'COMPLETED'], default: 'ACTIVE' }
 });
 TurnSchema.index({ roundId: 1 });
+TurnSchema.index({ gameId: 1, teamId: 1 });
 exports.default = mongoose_1.default.model('Turn', TurnSchema);

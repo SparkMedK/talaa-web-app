@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGameStore } from '../store/useGameStore';
 import { createRound, startTurn, submitGuess, restartGame, endTurn, kickPlayer } from '../api/endpoints';
@@ -14,6 +14,8 @@ export const Game: React.FC = () => {
     const { gameState, userId, fetchGame } = useGameStore();
     const [guessInput, setGuessInput] = useState('');
     const [timeLeft, setTimeLeft] = useState(0);
+    const [isGuessSubmitting, setIsGuessSubmitting] = useState(false);
+    const guessRequestInFlight = useRef(false);
 
     // Polling
     useEffect(() => {
@@ -79,6 +81,10 @@ export const Game: React.FC = () => {
 
     const isMyTeamTurn = currentTurn?.teamId === myTeamId;
     const isDescriber = currentTurn?.describerId === userId;
+    const guessDeadline = currentTurn
+        ? new Date(currentTurn.startTime).getTime() + currentTurn.duration * 1000
+        : 0;
+    const isGuessTimeUp = !currentTurn || currentTurn.status !== TurnStatus.ACTIVE || Date.now() >= guessDeadline || timeLeft === 0;
 
     const handleCreateRound = async () => {
         if (!gameId) return;
@@ -92,11 +98,19 @@ export const Game: React.FC = () => {
 
     const handleGuess = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!currentTurn || !guessInput.trim()) return;
+        if (!currentTurn || isDescriber || !isMyTeamTurn || isGuessTimeUp || Date.now() >= guessDeadline || guessRequestInFlight.current || !guessInput.trim()) return;
+        guessRequestInFlight.current = true;
+        setIsGuessSubmitting(true);
         try {
             await submitGuess(currentTurn._id, guessInput);
             setGuessInput('');
-        } catch (e) { console.error(e); }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            if (gameId) await fetchGame(gameId);
+            guessRequestInFlight.current = false;
+            setIsGuessSubmitting(false);
+        }
     };
 
     const handleManualSolve = async (word: string) => {
@@ -486,7 +500,7 @@ export const Game: React.FC = () => {
                                                     })}
                                                 </div>
                                             </div>
-                                        ) : isMyTeamTurn ? (
+                                                ) : isMyTeamTurn && !isDescriber ? (
                                             /* ------------------------------------------- */
                                             /* CASE B: ACTIVE TEAM (GUESSER)               */
                                             /* ------------------------------------------- */
@@ -501,17 +515,24 @@ export const Game: React.FC = () => {
                                                             type="text"
                                                             value={guessInput}
                                                             onChange={(e) => setGuessInput(e.target.value)}
-                                                            placeholder="Enter guess..."
-                                                            className="w-full bg-white/10 border-2 border-white/10 backdrop-blur-xl rounded-[2rem] py-5 px-8 pr-16 text-white placeholder-white/20 focus:outline-none focus:border-blue-500 focus:bg-white/15 text-xl sm:text-2xl font-bold transition-all shadow-2xl"
+                                                            placeholder={isGuessTimeUp ? "Time's up" : "Enter guess..."}
+                                                            disabled={isGuessTimeUp || isGuessSubmitting}
+                                                            className="w-full bg-white/10 border-2 border-white/10 backdrop-blur-xl rounded-[2rem] py-5 px-8 pr-16 text-white placeholder-white/20 focus:outline-none focus:border-blue-500 focus:bg-white/15 text-xl sm:text-2xl font-bold transition-all shadow-2xl disabled:cursor-not-allowed disabled:opacity-40"
                                                             autoFocus
                                                         />
                                                         <button
                                                             type="submit"
-                                                            className="absolute right-3 top-3 bottom-3 bg-blue-600 hover:bg-blue-500 text-white px-5 rounded-[1.2rem] transition-all flex items-center justify-center shadow-lg active:scale-90"
+                                                            disabled={isGuessTimeUp || isGuessSubmitting}
+                                                            className="absolute right-3 top-3 bottom-3 bg-blue-600 hover:bg-blue-500 text-white px-5 rounded-[1.2rem] transition-all flex items-center justify-center shadow-lg active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
                                                         >
                                                             <Send size={24} />
                                                         </button>
                                                     </form>
+                                                    {isGuessTimeUp && (
+                                                        <p role="status" className="text-center text-sm font-bold text-red-300">
+                                                            Time's up! Waiting for the next turn...
+                                                        </p>
+                                                    )}
                                                 </div>
 
 

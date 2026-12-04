@@ -98,13 +98,16 @@ export const startTurn = async (roundId: string, callerId: string) => {
 
 
 export const endTurn = async (turnId: string) => {
-    const turn = await Turn.findById(turnId);
-    if (!turn) throw new Error('Turn not found');
-
-    if (turn.status === 'COMPLETED') return turn;
-
-    turn.status = 'COMPLETED';
-    await turn.save();
+    const turn = await Turn.findOneAndUpdate(
+        { _id: turnId, status: 'ACTIVE' },
+        { $set: { status: 'COMPLETED' } },
+        { new: true }
+    );
+    if (!turn) {
+        const existingTurn = await Turn.findById(turnId);
+        if (!existingTurn) throw new Error('Turn not found');
+        return existingTurn;
+    }
 
     // Check winning condition
     const game = await Game.findById(turn.gameId);

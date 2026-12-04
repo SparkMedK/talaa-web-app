@@ -40,5 +40,5 @@ const TeamSchema = new mongoose_1.Schema({
     score: { type: Number, default: 0 },
     order: { type: Number, required: true }
 });
-TeamSchema.index({ gameId: 1 });
+TeamSchema.index({ gameId: 1, name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 exports.default = mongoose_1.default.model('Team', TeamSchema);

@@ -45,4 +45,5 @@ router.post('/:gameId/restart', auth_middleware_1.authenticate, gameController.r
 router.post('/:gameId/join', gameController.joinGame);
 router.post('/:gameId/leave', auth_middleware_1.authenticate, gameController.leaveGame);
 router.post('/:gameId/kick', auth_middleware_1.authenticate, gameController.kickPlayer);
+router.post('/:gameId/delete-team', auth_middleware_1.authenticate, gameController.deleteTeam);
 exports.default = router;

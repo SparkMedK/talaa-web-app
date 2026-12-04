@@ -38,5 +38,5 @@ const TeamPlayerSchema = new mongoose_1.Schema({
     teamId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Team', required: true },
     userId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'User', required: true }
 });
-TeamPlayerSchema.index({ teamId: 1, userId: 1 });
+TeamPlayerSchema.index({ teamId: 1, userId: 1 }, { unique: true });
 exports.default = mongoose_1.default.model('TeamPlayer', TeamPlayerSchema);

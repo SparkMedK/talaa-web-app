@@ -44,11 +44,12 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.submitGuess = void 0;
 const guessService = __importStar(require("../services/guess.service"));
+const errors_1 = require("../utils/errors");
 const submitGuess = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const userId = req.user._id;
         const { input } = req.body;
-        if (!input) {
+        if (!input || typeof input !== 'string' || !input.trim()) {
             res.status(400).json({ message: 'Input is required' });
             return;
         }
@@ -56,7 +57,7 @@ const submitGuess = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         res.status(201).json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.submitGuess = submitGuess;

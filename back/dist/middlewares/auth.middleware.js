@@ -13,14 +13,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.authenticate = void 0;
+const mongoose_1 = __importDefault(require("mongoose"));
 const User_model_1 = __importDefault(require("../models/User.model"));
 const authenticate = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    const userId = req.headers['x-user-id'];
+    const rawUserId = req.headers['x-user-id'];
+    const userId = Array.isArray(rawUserId) ? rawUserId[0] : rawUserId;
     if (!userId) {
-        // For endpoints that don't require auth (like creating a game), we might skip this.
-        // However, the docs say "All POST requests with game/round/turn modification require x-user-id header."
-        // We will apply this middleware to specific routes.
         res.status(401).json({ message: 'Authentication required' });
+        return;
+    }
+    if (!mongoose_1.default.Types.ObjectId.isValid(userId)) {
+        res.status(401).json({ message: 'Invalid user ID' });
         return;
     }
     try {

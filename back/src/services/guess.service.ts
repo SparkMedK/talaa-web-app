@@ -7,6 +7,13 @@ export const submitGuess = async (turnId: string, userId: string, input: string)
     if (!turn) throw new Error('Turn not found');
     if (turn.status !== 'ACTIVE') throw new Error('Turn is not active');
 
+    const deadline = turn.startTime.getTime() + turn.duration * 1000;
+    if (Date.now() >= deadline) {
+        const { endTurn } = await import('./round.service');
+        await endTurn(turnId);
+        throw new Error('Turn has ended');
+    }
+
     const Game = (await import('../models/Game.model')).default;
     const game = await Game.findById(turn.gameId);
     if (game && game.status === 'FINISHED') throw new Error('Game is finished');

@@ -44,6 +44,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.endTurn = exports.startTurn = exports.createRound = void 0;
 const roundService = __importStar(require("../services/round.service"));
+const errors_1 = require("../utils/errors");
 const createRound = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const adminId = req.user._id.toString();
@@ -51,7 +52,7 @@ const createRound = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         res.status(201).json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.createRound = createRound;
@@ -62,20 +63,18 @@ const startTurn = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         res.status(201).json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.startTurn = startTurn;
 const endTurn = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        // Any user can trigger end turn? Or only the describer? Or admin?
-        // Docs say "End a turn (auto after duration or manually)"
-        // Assuming public for now or same user. Let's allow any auth user for simplicity/sync.
-        const result = yield roundService.endTurn(req.params.turnId);
+        const userId = req.user._id.toString();
+        const result = yield roundService.endTurn(req.params.turnId, userId);
         res.json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.endTurn = endTurn;

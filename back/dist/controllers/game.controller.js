@@ -42,26 +42,29 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.kickPlayer = exports.leaveGame = exports.joinGame = exports.restartGame = exports.startGame = exports.getGame = exports.createGame = void 0;
+exports.deleteTeam = exports.kickPlayer = exports.leaveGame = exports.joinGame = exports.restartGame = exports.startGame = exports.getGame = exports.createGame = void 0;
 const gameService = __importStar(require("../services/game.service"));
+const errors_1 = require("../utils/errors");
 const createGame = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { nickname } = req.body;
-        const result = yield gameService.createGame({ nickname });
+        const { nickname, maxPlayers, language } = req.body;
+        const result = yield gameService.createGame({ nickname, maxPlayers, language });
         res.status(201).json(result);
     }
     catch (error) {
-        res.status(500).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 500);
     }
 });
 exports.createGame = createGame;
 const getGame = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const result = yield gameService.getGameState(req.params.gameId);
+        const rawViewerId = req.headers['x-user-id'];
+        const viewerUserId = Array.isArray(rawViewerId) ? rawViewerId[0] : rawViewerId;
+        const result = yield gameService.getGameState(req.params.gameId, viewerUserId);
         res.json(result);
     }
     catch (error) {
-        res.status(404).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 404);
     }
 });
 exports.getGame = getGame;
@@ -72,7 +75,7 @@ const startGame = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         res.json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.startGame = startGame;
@@ -83,7 +86,7 @@ const restartGame = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         res.json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.restartGame = restartGame;
@@ -94,7 +97,7 @@ const joinGame = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         res.status(201).json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.joinGame = joinGame;
@@ -105,7 +108,7 @@ const leaveGame = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         res.status(204).send();
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.leaveGame = leaveGame;
@@ -113,11 +116,23 @@ const kickPlayer = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
     try {
         const adminId = req.user._id.toString();
         const { playerId } = req.body;
-        yield gameService.kickPlayer(req.params.gameId, adminId, playerId);
-        res.status(204).send();
+        const result = yield gameService.kickPlayer(req.params.gameId, adminId, playerId);
+        res.json(result);
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, errors_1.handleControllerError)(res, error, 400);
     }
 });
 exports.kickPlayer = kickPlayer;
+const deleteTeam = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const adminId = req.user._id.toString();
+        const { teamId } = req.body;
+        const result = yield gameService.deleteTeam(req.params.gameId, adminId, teamId);
+        res.json(result);
+    }
+    catch (error) {
+        (0, errors_1.handleControllerError)(res, error, 400);
+    }
+});
+exports.deleteTeam = deleteTeam;

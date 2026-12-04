@@ -40,5 +40,6 @@ const UserSchema = new mongoose_1.Schema({
     gameId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Game', required: true },
     isConnected: { type: Boolean, default: true }
 }, { timestamps: { createdAt: true, updatedAt: false } });
+UserSchema.index({ gameId: 1, nickname: 1 }, { unique: true });
 UserSchema.index({ gameId: 1 });
 exports.default = mongoose_1.default.model('User', UserSchema);

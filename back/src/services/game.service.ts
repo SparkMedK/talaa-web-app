@@ -4,6 +4,7 @@ import Team from '../models/Team.model';
 import TeamPlayer from '../models/TeamPlayer.model';
 import Round from '../models/Round.model';
 import Turn from '../models/Turn.model';
+import { endTurn } from './round.service';
 
 const generateUniqueCode = async (): Promise<string> => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -57,6 +58,14 @@ export const getGameState = async (gameIdOrCode: string) => {
     }
 
     if (!game) throw new Error('Game not found');
+
+    const activeTurns = await Turn.find({ gameId: game._id, status: 'ACTIVE' });
+    const now = Date.now();
+    for (const turn of activeTurns) {
+        if (now >= turn.startTime.getTime() + turn.duration * 1000) {
+            await endTurn(turn._id.toString());
+        }
+    }
 
     const gameId = game._id;
     const users = await User.find({ gameId });
